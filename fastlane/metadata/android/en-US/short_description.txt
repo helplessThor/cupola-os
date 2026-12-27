@@ -1,0 +1,1 @@
+Ultra-lightweight (~120 KB) open-source Android car launcher for head units

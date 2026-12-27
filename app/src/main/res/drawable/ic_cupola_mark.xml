@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Outer octagonal bulkhead frame -->
+    <path
+        android:pathData="M16,4 L32,4 L44,16 L44,32 L32,44 L16,44 L4,32 L4,16 Z"
+        android:strokeColor="#F4F5F7"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="miter"
+        android:fillColor="#00000000" />
+    <!-- Center zenith octagonal viewport (segment 1) -->
+    <path
+        android:pathData="M20,15 L28,15 L33,20 L33,28 L28,33 L20,33 L15,28 L15,20 Z"
+        android:strokeColor="#F4F5F7"
+        android:strokeWidth="2.0"
+        android:strokeLineJoin="miter"
+        android:fillColor="#00000000" />
+    <!-- 6 radial bulkhead ribs dividing the perimeter into 6 trapezoidal windows (total 7 segments) -->
+    <path
+        android:pathData="M24,4 L24,15 M41.5,13.5 L33,20 M41.5,34.5 L33,28 M24,44 L24,33 M6.5,34.5 L15,28 M6.5,13.5 L15,20"
+        android:strokeColor="#F4F5F7"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="butt" />
+</vector>

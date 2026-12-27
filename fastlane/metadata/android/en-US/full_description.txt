@@ -1,0 +1,14 @@
+Cupola OS is a pure-Kotlin, zero-bloat Android car launcher engineered for aftermarket Android head units (1280x720, 1024x600, 1920x720) and phones/tablets in portrait or landscape.
+
+Designed for both Western (US/UK/EU/CA/AU) and Indian drivers, Cupola OS ships with zero Google Play Services, zero ads, zero analytics, and an APK size under 150 KB.
+
+Key Features:
+- Panoramic 3-Zone Instrument Cluster: Crisp 1dp bulkhead geometry, tabular numerals, 64dp-88dp+ driving touch targets, and zero scrolling.
+- Metric & Imperial Units: Automatic locale defaults with 1-tap switching between KM/H, KM, C, KM/L and MPH, MI, F, MPG.
+- Customizable 3D Vehicle Garage: Choose from 5 studio-lit 3D-ish body styles (Compact Hatch, Sedan, SUV/Crossover, Pickup Truck, or Eon), add your own vehicle model name, pick paint swatches or custom hex colors, or import your own car photo.
+- Kalman GPS Telemetry & Live Compass: Drift-free speedometer, EGM96 MSL altitude correction, driving-gated road incline, auto-trip logger with Last-Parked GPS pin, and 0-60 / 0-100 sprint timer.
+- Unified Fuel Log & Range Bar: Local SQLite fill-up ledger, rolling fuel economy (KM/L or MPG), monthly spend, and live GPS-decremented Distance-To-Empty (DTE).
+- Offline NOAA Solar Day/Night & 1-Tap Eclipse Mode: Automatic sunrise/sunset theme switching with zero network dependency, plus a pure #050505 dim-amber night highway stealth mode.
+- Universal Media & Navigation: Works with OsmAnd, Organic Maps, Google Maps, Waze, and Mappls; controls Spotify, YouTube Music, and local players with automatic KeyEvent fallback.
+- Free Open-Meteo Weather & AQI: Zero API key, 0.01-degree coordinate rounding for privacy, 30-min cache, and high-visibility hazard banners (Thunderstorm, Heavy Rain, Dense Fog, Poor AQI).
+- Optional ELM327 OBD-II & Wireless CarPlay/AA Handover: Hidden with 0 RAM footprint until enabled; exposes hidden OEM head-unit apps (ZLink, TLink, CarLink, AutoKit, Radio, DSP EQ).
