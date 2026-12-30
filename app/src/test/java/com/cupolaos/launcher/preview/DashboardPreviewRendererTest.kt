@@ -39,6 +39,7 @@ class DashboardPreviewRendererTest {
     private val noOpActions = object : DashboardActions {
         override fun onDockClick(slotIndex: Int) {}
         override fun onDockLongClick(slotIndex: Int) {}
+        override fun onAllAppsClick() {}
         override fun onMuteClick() {}
         override fun onEclipseToggle() {}
         override fun onSettingsClick() {}

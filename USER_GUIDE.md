@@ -16,6 +16,7 @@ Cupola OS uses a zero-scroll **3-Zone Panoramic Instrument Layout** (`14% Left R
 | **ECLIPSE** | Tap | Instant 1-tap highway night stealth mode: drops screen to pure `#050505` with dim amber Speedometer, Clock, `MUTE`, and `EXIT ECLIPSE`. |
 | **CFG** | Tap | Opens **Settings & Diagnostics**. |
 | **4 Dock Slots** (`+` or App Name) | **Tap** / **Long-Press** | Tap launches bound app (or opens picker if empty). **Long-press** opens the App Picker (includes hidden OEM head-unit packages like ZLink, TLink, CarLink, AutoKit, FM Radio, DSP EQ). |
+| **APPS** (below dock slots / next to Mute in portrait) | Tap | Opens the full-grid **All Apps Drawer** with real app icons, instant search, and `ALL APPS` / `OEM / HEAD UNIT` tabs. Tap any tile to launch, or **long-press** any tile to pin it directly to Dock Slots 1–4 or open App Info. |
 | **MUTE** (bottom, oversized 88dp+) | Tap | Toggles media audio mute (`AudioManager.ADJUST_MUTE`). Turns solid red (`MUTED`) when active. |
 
 ### Center Deck (Telemetry, Vehicle & Fuel)

@@ -1,1 +1,1 @@
-071ec1170fbf129ca6b621391aef912147508e1789a86aadeff799192243b007  cupola-os-v1.0.0-universal-release.apk
+9e90259e7b17036f39435fdbc248866b87bc61cc49416b94ff40740bb1474aa8  cupola-os-v1.0.0-universal-release.apk

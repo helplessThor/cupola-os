@@ -30,6 +30,7 @@ import com.cupolaos.launcher.telemetry.TripTrackingService
 import com.cupolaos.launcher.theme.SolarCalc
 import com.cupolaos.launcher.theme.ThemeMode
 import com.cupolaos.launcher.theme.ThemeTokens
+import com.cupolaos.launcher.ui.dialogs.AllAppsDialog
 import com.cupolaos.launcher.ui.dialogs.AppPickerDialog
 import com.cupolaos.launcher.ui.dialogs.FuelLogDialog
 import com.cupolaos.launcher.ui.dialogs.PinEditorDialog
@@ -465,6 +466,22 @@ class HomeActivity : Activity(), DashboardActions {
             prefs.setDockSlotPackage(slotIndex, app?.packageName)
             reloadPrefsAndData()
         }.show()
+    }
+
+    override fun onAllAppsClick() {
+        AllAppsDialog(
+            context = this,
+            themeMode = state.themeMode,
+            onLaunch = { app ->
+                if (!AppScanner.launchPackage(this, app.packageName)) {
+                    Toast.makeText(this, "Unable to launch ${app.label}", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onPinToDock = { slotIndex, app ->
+                prefs.setDockSlotPackage(slotIndex, app.packageName)
+                reloadPrefsAndData()
+            }
+        ).show()
     }
 
     override fun onMuteClick() {

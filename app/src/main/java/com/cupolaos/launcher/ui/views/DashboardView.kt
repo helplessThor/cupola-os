@@ -23,6 +23,7 @@ import kotlin.math.roundToInt
 interface DashboardActions {
     fun onDockClick(slotIndex: Int)
     fun onDockLongClick(slotIndex: Int)
+    fun onAllAppsClick()
     fun onMuteClick()
     fun onEclipseToggle()
     fun onSettingsClick()
@@ -74,6 +75,7 @@ class DashboardView(
     private var netDot: TextView? = null
     private var eclipseBtn: IconButtonViews? = null
     private var settingsBtn: IconButtonViews? = null
+    private var appsBtn: IconButtonViews? = null
     private var muteBtn: IconButtonViews? = null
     private val dockButtons = arrayOfNulls<TextView>(4)
     private var mapsBtn: IconButtonViews? = null
@@ -146,6 +148,7 @@ class DashboardView(
         dividers.clear()
         surfaceContainers.clear()
         bgContainers.clear()
+        appsBtn = null
         (speedometerView.parent as? android.view.ViewGroup)?.removeView(speedometerView)
         (carSilhouetteView.parent as? android.view.ViewGroup)?.removeView(carSilhouetteView)
         (fuelRangeBarView.parent as? android.view.ViewGroup)?.removeView(fuelRangeBarView)
@@ -303,6 +306,15 @@ class DashboardView(
         leftRail.addView(dockCol, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         leftRail.addView(makeHDivider())
 
+        // Dedicated All Apps drawer button (64dp)
+        val apps = makeIconButton(R.drawable.ic_apps, "APPS", 14.5f, iconDp = 20, vertical = false).apply {
+            container.minimumHeight = dp(ThemeTokens.MIN_TOUCH_DP)
+            container.setOnClickListener { actions.onAllAppsClick() }
+        }
+        appsBtn = apps
+        leftRail.addView(apps.container, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(ThemeTokens.MIN_TOUCH_DP)))
+        leftRail.addView(makeHDivider())
+
         // Oversized bottom-anchored MUTE button (88dp+)
         val mute = makeIconButton(R.drawable.ic_volume_on, "MUTE", 15.5f, iconDp = 22, vertical = false).apply {
             container.minimumHeight = dp(ThemeTokens.PRIMARY_TOUCH_DP)
@@ -416,6 +428,12 @@ class DashboardView(
             dockButtons[i] = btn
             bottomDock.addView(btn, LinearLayout.LayoutParams(0, dp(ThemeTokens.PRIMARY_TOUCH_DP), 1f).apply { rightMargin = dp(6) })
         }
+        val apps = makeIconButton(R.drawable.ic_apps, "APPS", 12.5f, iconDp = 18, vertical = true).apply {
+            container.minimumHeight = dp(ThemeTokens.PRIMARY_TOUCH_DP)
+            container.setOnClickListener { actions.onAllAppsClick() }
+        }
+        appsBtn = apps
+        bottomDock.addView(apps.container, LinearLayout.LayoutParams(0, dp(ThemeTokens.PRIMARY_TOUCH_DP), 1.1f).apply { rightMargin = dp(6) })
         val mute = makeIconButton(R.drawable.ic_volume_on, "MUTE", 14f, iconDp = 20, vertical = false).apply {
             container.minimumHeight = dp(ThemeTokens.PRIMARY_TOUCH_DP)
             container.setOnClickListener { actions.onMuteClick() }
@@ -647,6 +665,12 @@ class DashboardView(
             btn.text = if (bound) slot!!.label.uppercase(Locale.US) else "+"
             btn.setTextColor(if (bound) p.textPrimary else p.textMuted)
             btn.background = makeBoxDrawable(if (bound) p.surfaceAlt else p.bg, p.divider)
+        }
+
+        appsBtn?.let { btn ->
+            btn.icon.setColorFilter(p.accentAmber)
+            btn.label.setTextColor(p.textPrimary)
+            btn.container.background = makeBoxDrawable(p.surfaceAlt, p.divider)
         }
 
         muteBtn?.let { btn ->
