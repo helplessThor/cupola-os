@@ -35,7 +35,7 @@ android {
             resValue("string", "app_name", "Cupola OS")
             buildConfigField("boolean", "IS_PUBLIC_EDITION", "true")
             buildConfigField("String", "DEFAULT_CAR_STYLE", "\"HATCH_3D\"")
-            buildConfigField("int", "DEFAULT_CAR_COLOR", "0xFF3B82F6")
+            buildConfigField("int", "DEFAULT_CAR_COLOR", "0xFF94A3B8")
             buildConfigField("double", "DEFAULT_TANK_LITERS", "50.0")
         }
         create("personal") {

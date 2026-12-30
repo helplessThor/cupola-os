@@ -99,7 +99,7 @@ class DashboardPreviewRendererTest {
         dockSlots = sampleDock(),
         carStyle = CarBodyStyle.HATCH_3D,
         customVehicleName = "VW GOLF GTI",
-        carColorHex = 0xFF3B82F6.toInt(),
+        carColorHex = 0xFF94A3B8.toInt(),
         fuelDteKm = 412.0,
         fuelRollingKmPerL = 16.4,
         fuelMonthlySpend = 4200.0,

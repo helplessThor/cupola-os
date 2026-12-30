@@ -45,7 +45,7 @@ data class DashboardState(
     val dockSlots: List<DockSlotUi> = List(4) { DockSlotUi(it) },
     val carStyle: CarBodyStyle = CarBodyStyle.HATCH_3D,
     val customVehicleName: String = "",
-    val carColorHex: Int = 0xFF3B82F6.toInt(),
+    val carColorHex: Int = 0xFF94A3B8.toInt(),
     val carPhotoBitmap: Bitmap? = null,
     val fuelDteKm: Double? = null,
     val fuelRollingKmPerL: Double? = null,
