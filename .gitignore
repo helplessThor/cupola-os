@@ -7,3 +7,8 @@ app/build/
 *.jks
 *.keystore
 .DS_Store
+fdroiddata/
+website/node_modules/
+website/.wrangler/
+website/.dev.vars
+website/public/assets/*.apk

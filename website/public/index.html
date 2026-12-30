@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cupola OS — Ultra-Lightweight Open-Source Android Car Launcher</title>
+  <meta name="description" content="Cupola OS is a pure-Kotlin, ~118 KB open-source Android car launcher engineered for aftermarket head units. Zero Play Services, Metric & Imperial, 3D Vehicle Garage, Offline Solar & EGM96 MSL GPS, Fuel DTE, and optional ELM327 OBD-II." />
+  <meta name="theme-color" content="#0B0C0E" />
+  <style>
+    :root {
+      --bg: #0B0C0E;
+      --surface: #14161A;
+      --surface-alt: #1C1F26;
+      --divider: #252932;
+      --text: #F4F5F7;
+      --muted: #8B92A1;
+      --amber: #F59E0B;
+      --green: #22C55E;
+      --red: #EF4444;
+      --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .tnum { font-variant-numeric: tabular-nums; font-family: var(--mono); }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Top Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      font-size: 14px;
+    }
+
+    .brand-ver {
+      color: var(--amber);
+      font-family: var(--mono);
+      font-size: 12px;
+      border: 1px solid var(--divider);
+      padding: 2px 7px;
+      background: var(--surface);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 12px;
+      letter-spacing: 0.10em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      border: 1px solid var(--divider);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .btn:hover { border-color: var(--text); background: var(--surface-alt); }
+
+    .btn-primary {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #0B0C0E;
+    }
+
+    .btn-primary:hover {
+      background: #FBBF24;
+      border-color: #FBBF24;
+      color: #0B0C0E;
+    }
+
+    .btn-sm { padding: 8px 14px; font-size: 11px; }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 40px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: var(--amber);
+      margin-bottom: 16px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--green);
+      display: inline-block;
+    }
+
+    h1 {
+      font-size: clamp(32px, 5vw, 54px);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+      max-width: 820px;
+      margin-bottom: 18px;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 17px;
+      max-width: 700px;
+      margin-bottom: 28px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .checksum-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .checksum-bar code {
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .checksum-bar a {
+      color: var(--amber);
+      text-decoration: underline;
+    }
+
+    /* Spec Strip */
+    .spec-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--divider);
+      background: var(--surface);
+    }
+
+    .spec-cell {
+      padding: 18px 20px;
+      border-right: 1px solid var(--divider);
+    }
+
+    .spec-cell:last-child { border-right: none; }
+
+    .spec-label {
+      font-size: 11px;
+      letter-spacing: 0.10em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .spec-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Sections */
+    section {
+      padding: 52px 0;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .sec-title {
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: var(--amber);
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+
+    h2 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    /* Interactive Preview Deck */
+    .preview-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--divider);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--amber);
+      border-color: var(--amber);
+      background: var(--surface-alt);
+    }
+
+    .preview-frame {
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      padding: 14px;
+    }
+
+    .preview-viewport {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #050505;
+      border: 1px solid var(--divider);
+      min-height: 360px;
+      overflow: hidden;
+    }
+
+    .preview-viewport img {
+      display: block;
+      max-width: 100%;
+      max-height: 620px;
+      height: auto;
+    }
+
+    .preview-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    /* Features Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--divider);
+      border-left: 1px solid var(--divider);
+    }
+
+    .card {
+      padding: 22px;
+      background: var(--surface);
+      border-right: 1px solid var(--divider);
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .card-kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--amber);
+      letter-spacing: 0.10em;
+      margin-bottom: 8px;
+    }
+
+    .card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Install & ADB */
+    .install-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .install-box {
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      padding: 20px;
+    }
+
+    .install-box h3 {
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .install-box ol {
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .install-box li { margin-bottom: 6px; }
+
+    .cmd-block {
+      background: var(--surface);
+      border: 1px solid var(--divider);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .cmd-block code {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    footer {
+      padding: 32px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .spec-strip { grid-template-columns: repeat(2, 1fr); }
+      .grid-3, .install-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <svg width="26" height="26" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path d="M16 4H32L44 16V32L32 44H16L4 32V16L16 4Z" stroke="#F4F5F7" stroke-width="2.4" />
+          <path d="M20 15H28L33 20V28L28 33H20L15 28V20L20 15Z" stroke="#F59E0B" stroke-width="2.0" />
+          <path d="M24 4V15M41.5 13.5L33 20M41.5 34.5L33 28M24 44V33M6.5 34.5L15 28M6.5 13.5L15 20" stroke="#F4F5F7" stroke-width="1.8" />
+        </svg>
+        <span>CUPOLA OS</span>
+        <span class="brand-ver">v1.0.0</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#preview">PREVIEW</a>
+        <a href="#features">FEATURES</a>
+        <a href="#install">INSTALL</a>
+        <a href="https://github.com/helplessThor/cupola-os" target="_blank" rel="noopener">GITHUB</a>
+      </nav>
+      <a href="/download/latest" class="btn btn-primary btn-sm">DOWNLOAD APK</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="container">
+        <div class="eyebrow"><span class="status-dot"></span> PURE KOTLIN // ZERO PLAY SERVICES // OPEN SOURCE</div>
+        <h1>Precision instrument cluster for aftermarket Android head units.</h1>
+        <p class="lead">
+          Cupola OS is an ultra-lightweight (~118 KB) open-source car launcher engineered for 2 GB RAM head units and phones/tablets. Zero bloat, zero ads, zero trackers — built for both Western (MPH/&deg;F/MPG) and Indian (KM/H/&deg;C/KM/L) drivers.
+        </p>
+        <div class="cta-row">
+          <a href="/download/latest" class="btn btn-primary">
+            DOWNLOAD APK &middot; v1.0.0 (118 KB)
+          </a>
+          <a href="https://github.com/helplessThor/cupola-os" target="_blank" rel="noopener" class="btn">
+            SOURCE CODE (GITHUB)
+          </a>
+          <a href="https://github.com/helplessThor/cupola-os/blob/main/USER_GUIDE.md" target="_blank" rel="noopener" class="btn">
+            USER GUIDE
+          </a>
+        </div>
+        <div class="checksum-bar">
+          <span>FILE: <code>cupola-os-v1.0.0-universal-release.apk</code></span>
+          <span>|</span>
+          <span>SHA-256: <code id="sha256-val">loading...</code></span>
+          <a href="/download/checksums.txt">checksums.txt</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-strip">
+      <div class="spec-cell">
+        <div class="spec-label">RELEASE APK SIZE</div>
+        <div class="spec-val tnum">118 KB</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-label">TARGET HARDWARE</div>
+        <div class="spec-val tnum">ANDROID 8–15</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-label">RUNTIME DEPS</div>
+        <div class="spec-val tnum">ZERO BLOB</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-label">TOUCH ERGONOMICS</div>
+        <div class="spec-val tnum">64–88 DP+</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-label">LICENSE</div>
+        <div class="spec-val tnum">MIT / F-DROID</div>
+      </div>
+    </div>
+
+    <section id="preview">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">01 // LIVE RENDERED INSTRUMENT DECK</div>
+            <h2>Zero mockups. Real Android Canvas output.</h2>
+          </div>
+        </div>
+
+        <div class="preview-tabs" role="tablist">
+          <button class="tab-btn active" data-src="/assets/screenshots/night.png" data-cap="1280x720 NIGHT // METRIC (KM/H, C, KM/L) // 3D COMPACT HATCH">NIGHT DRIVING</button>
+          <button class="tab-btn" data-src="/assets/screenshots/day_imperial.png" data-cap="1280x720 HIGH-GLARE DAY // US IMPERIAL (MPH, F, MPG, $) // 3D PICKUP TRUCK">US IMPERIAL DAY</button>
+          <button class="tab-btn" data-src="/assets/screenshots/eclipse.png" data-cap="1280x720 ECLIPSE STEALTH // PURE #050505 + DIM AMBER HIGHWAY MODE">ECLIPSE STEALTH</button>
+          <button class="tab-btn" data-src="/assets/screenshots/weather_obd.png" data-cap="1280x720 HAZARD ALERT + ELM327 OBD-II STRIP // 3D SUV">WEATHER + OBD-II</button>
+          <button class="tab-btn" data-src="/assets/screenshots/portrait.png" data-cap="720x1280 PORTRAIT // ZERO-SCROLL RESPONSIVE VERTICAL STACK">PORTRAIT PHONE</button>
+        </div>
+
+        <div class="preview-frame">
+          <div class="preview-viewport">
+            <img id="preview-img" src="/assets/screenshots/night.png" alt="Cupola OS dashboard preview" />
+          </div>
+          <div class="preview-caption">
+            <span id="preview-cap">1280x720 NIGHT // METRIC (KM/H, C, KM/L) // 3D COMPACT HATCH</span>
+            <span>RENDERED VIA ROBOLECTRIC NATIVE GRAPHICS</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">02 // CUPOLA PRECISION ARCHITECTURE</div>
+            <h2>Built for 0.3-second driving glances.</h2>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-kicker">VEHICLE GARAGE</div>
+            <h3>Customizable 3D Vehicle Silhouette</h3>
+            <p>Pick from 5 studio-lit 3D-ish vector body styles (Compact Hatch, Sedan, SUV/Crossover, Pickup Truck, or Eon), type your exact vehicle model name, choose paint hex colors, or import your own car photo.</p>
+          </div>
+          <div class="card">
+            <div class="card-kicker">DUAL-REGION</div>
+            <h3>Western &amp; Indian Units Built In</h3>
+            <p>Automatic locale defaults with 1-tap switching between Metric (KM/H, KM, &deg;C, KM/L, Rs/EUR) and Imperial (MPH, MI, &deg;F, MPG, $/GBP). Works cleanly with Organic Maps, OsmAnd, Google Maps, Waze, and Mappls.</p>
+          </div>
+          <div class="card">
+            <div class="card-kicker">GPS TELEMETRY</div>
+            <h3>Kalman Speed, MSL Altitude &amp; Compass</h3>
+            <p>1D Kalman speed filter snaps &lt; 3 km/h drift cleanly to 0. Offline EGM96 geoid correction outputs accurate Mean Sea Level altitude, paired with live magnetometer/GPS heading, auto-trip logging, Last-Parked pin, and 0–60/0–100 sprint timer.</p>
+          </div>
+          <div class="card">
+            <div class="card-kicker">FUEL &amp; RANGE</div>
+            <h3>SQLite Fuel Log &amp; Live DTE</h3>
+            <p>Built-in local SQLite fill-up ledger calculates rolling KM/L or MPG, monthly spend, and live GPS-decremented Distance-To-Empty with amber (&lt; 60 km) and red (&lt; 30 km) warnings.</p>
+          </div>
+          <div class="card">
+            <div class="card-kicker">SOLAR &amp; STEALTH</div>
+            <h3>Offline NOAA Day/Night &amp; Eclipse</h3>
+            <p>Pure-math NOAA solar elevation switches between Night and high-glare Day modes at sunrise/sunset without internet. One tap on Eclipse drops the entire screen to dim amber speed + clock + mute on pure #050505.</p>
+          </div>
+          <div class="card">
+            <div class="card-kicker">HEAD-UNIT PARITY</div>
+            <h3>OEM App Scanner, Media &amp; OBD-II</h3>
+            <p>Exposes hidden OEM head-unit packages (ZLink, TLink, CarLink, AutoKit, Radio, DSP EQ), supports universal media controls with KeyEvent fallback, free Open-Meteo weather/AQI hazards, and optional raw Bluetooth SPP ELM327 OBD-II (0 RAM when off).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">03 // INSTALL ON YOUR CAR HEAD UNIT</div>
+            <h2>Sideload in under 60 seconds.</h2>
+          </div>
+        </div>
+
+        <div class="install-grid">
+          <div class="install-box">
+            <h3>A. USB FLASH DRIVE</h3>
+            <ol>
+              <li>Download <code>cupola-os-v1.0.0-universal-release.apk</code>.</li>
+              <li>Copy the APK to a FAT32 USB pendrive.</li>
+              <li>Plug into your car's USB port and install via File Manager / APK Installer.</li>
+            </ol>
+          </div>
+          <div class="install-box">
+            <h3>B. BLIP / WI-FI TRANSFER</h3>
+            <ol>
+              <li>Connect your head unit to your phone hotspot.</li>
+              <li>Send the 118 KB APK from your phone or PC using Blip or LocalSend.</li>
+              <li>Install from Downloads and grant Location + Notification Access in <code>CFG</code>.</li>
+            </ol>
+          </div>
+          <div class="install-box">
+            <h3>C. ADB INSTALL</h3>
+            <ol>
+              <li>Enable USB Debugging or Wireless ADB on the head unit.</li>
+              <li>Run <code>adb install -r cupola-os-v1.0.0-universal-release.apk</code>.</li>
+              <li>Use the optional helper commands below if OEM firmware hides Android menus.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="cmd-block">
+          <code id="cmd-1">adb shell cmd notification allow_listener com.cupolaos.launcher/com.cupolaos.launcher.media.MediaAccessService</code>
+          <button class="btn btn-sm" data-copy="cmd-1">COPY</button>
+        </div>
+        <div class="cmd-block">
+          <code id="cmd-2">adb shell cmd package set-home-activity com.cupolaos.launcher/com.cupolaos.launcher.ui.HomeActivity</code>
+          <button class="btn btn-sm" data-copy="cmd-2">COPY</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <span>CUPOLA OS &middot; MIT LICENSE &middot; ZERO COOKIES &middot; ZERO TRACKING</span>
+      <span>
+        <a href="https://github.com/helplessThor/cupola-os" target="_blank" rel="noopener">GITHUB</a>
+        &nbsp;&middot;&nbsp;
+        <a href="/download/latest">DOWNLOAD APK</a>
+        &nbsp;&middot;&nbsp;
+        <a href="/download/checksums.txt">SHA-256</a>
+      </span>
+    </div>
+  </footer>
+
+  <script>
+    const img = document.getElementById("preview-img");
+    const cap = document.getElementById("preview-cap");
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        img.src = btn.dataset.src;
+        cap.textContent = btn.dataset.cap;
+      });
+    });
+
+    document.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const el = document.getElementById(btn.dataset.copy);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent.trim());
+          const prev = btn.textContent;
+          btn.textContent = "COPIED";
+          setTimeout(() => { btn.textContent = prev; }, 1400);
+        } catch (_) {}
+      });
+    });
+
+    fetch("/download/checksums.txt")
+      .then((r) => (r.ok ? r.text() : ""))
+      .then((txt) => {
+        const hash = txt.trim().split(/\s+/)[0];
+        if (hash && hash.length === 64) {
+          document.getElementById("sha256-val").textContent = hash;
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

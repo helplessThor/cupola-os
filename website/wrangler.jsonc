@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cupola-os",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    }
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/download/*", "/dl/*"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "CUPOLA_RELEASES",
+      "id": "bfbfc96358e642f79a05da64b8cf4678"
+    }
+  ],
+  "vars": {
+    "APP_VERSION": "1.0.0",
+    "PUBLIC_APK_FILENAME": "cupola-os-v1.0.0-universal-release.apk",
+    "PERSONAL_APK_FILENAME": "cupola-os-v1.0.0-eon-universal-release.apk"
+  }
+}

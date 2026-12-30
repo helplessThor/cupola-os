@@ -101,6 +101,16 @@ android {
         checkReleaseBuilds = true
         disable += setOf("HardcodedText", "SetTextI18n")
     }
+
+    applicationVariants.all {
+        val vName = versionName
+        val bType = buildType.name
+        val archTag = if (flavorName == "personal") "eon-universal" else "universal"
+        outputs.all {
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
+                "cupola-os-v$vName-$archTag-$bType.apk"
+        }
+    }
 }
 
 dependencies {
