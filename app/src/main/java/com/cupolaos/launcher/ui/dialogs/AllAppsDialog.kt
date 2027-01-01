@@ -275,7 +275,7 @@ class AllAppsDialog(
 
         val iconView = ImageView(context).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
-            val drawable = AppScanner.loadAppIcon(context, app.packageName)
+            val drawable = AppScanner.loadAppIcon(context, app.componentKey)
             if (drawable != null) {
                 setImageDrawable(drawable)
             } else {

@@ -24,6 +24,8 @@ data class DashboardState(
     val unitSystem: UnitSystem = UnitSystem.METRIC,
     val hasGpsFix: Boolean = false,
     val speedKmh: Float? = null,
+    val isBraking: Boolean = false,
+    val brakingIntensity: Float = 0f,
     val overspeedLimitKmh: Int = 100,
     val isOverspeed: Boolean = false,
     val stationarySeconds: Long = 0L,

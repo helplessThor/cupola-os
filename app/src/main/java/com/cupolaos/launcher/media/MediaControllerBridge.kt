@@ -81,10 +81,13 @@ class MediaControllerBridge(
 
     fun playPause() {
         val ctrl = activeController
+        val isCurrentlyPlaying = ctrl?.playbackState?.state == PlaybackState.STATE_PLAYING
+        if (!isCurrentlyPlaying) {
+            ensureMusicUnmutedIfNormal()
+        }
         if (ctrl != null) {
             try {
-                val state = ctrl.playbackState?.state
-                if (state == PlaybackState.STATE_PLAYING) {
+                if (isCurrentlyPlaying) {
                     ctrl.transportControls.pause()
                 } else {
                     ctrl.transportControls.play()
@@ -94,6 +97,17 @@ class MediaControllerBridge(
             }
         }
         dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+    }
+
+    private fun ensureMusicUnmutedIfNormal() {
+        val am = audioManager ?: return
+        try {
+            if (am.mode != AudioManager.MODE_NORMAL) return
+            if (am.isStreamMute(AudioManager.STREAM_MUSIC)) {
+                am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+            }
+        } catch (_: Exception) {
+        }
     }
 
     fun next() {

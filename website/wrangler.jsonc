@@ -28,8 +28,8 @@
     }
   ],
   "vars": {
-    "APP_VERSION": "1.0.0",
-    "PUBLIC_APK_FILENAME": "cupola-os-v1.0.0-universal-release.apk",
-    "PERSONAL_APK_FILENAME": "cupola-os-v1.0.0-eon-universal-release.apk"
+    "APP_VERSION": "1.0.1",
+    "PUBLIC_APK_FILENAME": "cupola-os-v1.0.1-universal-release.apk",
+    "PERSONAL_APK_FILENAME": "cupola-os-v1.0.1-eon-universal-release.apk"
   }
 }

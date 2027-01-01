@@ -114,6 +114,8 @@ class HomeActivity : Activity(), DashboardActions {
                     themeMode = nextTheme,
                     hasGpsFix = update.hasGpsFix,
                     speedKmh = update.speedKmh,
+                    isBraking = update.isBraking,
+                    brakingIntensity = update.brakingIntensity,
                     isOverspeed = update.isOverspeed,
                     overspeedLimitKmh = prefs.overspeedLimitKmh,
                     stationarySeconds = update.tripStep.stationarySec,
@@ -134,8 +136,12 @@ class HomeActivity : Activity(), DashboardActions {
                 maybeRefreshWeather(update.lat, update.lon)
             },
             onTripCompleted = { trip, pin ->
-                if (trip != null) tripRepo.saveTrip(trip)
-                if (pin != null) tripRepo.saveParkedPin(pin)
+                if (trip != null || pin != null) {
+                    ioExecutor.execute {
+                        if (trip != null) tripRepo.saveTrip(trip)
+                        if (pin != null) tripRepo.saveParkedPin(pin)
+                    }
+                }
             },
             onHeadingChanged = { deg ->
                 state = state.copy(headingDeg = deg)
@@ -160,19 +166,20 @@ class HomeActivity : Activity(), DashboardActions {
         loadInitialState()
 
         if (prefs.bootChimeEnabled) {
-            AudioChime.playBootChime()
-            state = state.copy(bootBannerVisible = true)
-            renderState()
-            mainHandler.postDelayed({
-                state = state.copy(bootBannerVisible = false)
-                renderState()
-            }, 1_600L)
+            AudioChime.playBootChime(this)
         }
+        state = state.copy(bootBannerVisible = true)
+        renderState()
+        mainHandler.postDelayed({
+            state = state.copy(bootBannerVisible = false)
+            renderState()
+        }, 1_600L)
     }
 
     override fun onResume() {
         super.onResume()
         reloadPrefsAndData()
+        dashboardView.setAnimationsActive(true)
         telemetryEngine.start()
         mediaBridge.start()
         startObdIfEnabled()
@@ -184,6 +191,7 @@ class HomeActivity : Activity(), DashboardActions {
 
     override fun onPause() {
         super.onPause()
+        dashboardView.setAnimationsActive(false)
         mainHandler.removeCallbacks(clockTickRunnable)
         telemetryEngine.stop()
         mediaBridge.stop()
@@ -435,7 +443,7 @@ class HomeActivity : Activity(), DashboardActions {
         val navUri = Uri.parse(String.format(Locale.US, "google.navigation:q=%.6f,%.6f", pin.lat, pin.lon))
         val navIntent = Intent(Intent.ACTION_VIEW, navUri).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            prefs.defaultMapsPackage?.let { setPackage(it) }
+            AppScanner.parseComponentKey(prefs.defaultMapsPackage)?.first?.let { setPackage(it) }
         }
         try {
             startActivity(navIntent)
@@ -463,7 +471,7 @@ class HomeActivity : Activity(), DashboardActions {
 
     override fun onDockLongClick(slotIndex: Int) {
         AppPickerDialog(this, state.themeMode, "BIND DOCK SLOT ${slotIndex + 1}") { app ->
-            prefs.setDockSlotPackage(slotIndex, app?.packageName)
+            prefs.setDockSlotPackage(slotIndex, app?.componentKey)
             reloadPrefsAndData()
         }.show()
     }
@@ -473,12 +481,12 @@ class HomeActivity : Activity(), DashboardActions {
             context = this,
             themeMode = state.themeMode,
             onLaunch = { app ->
-                if (!AppScanner.launchPackage(this, app.packageName)) {
+                if (!AppScanner.launchPackage(this, app.componentKey)) {
                     Toast.makeText(this, "Unable to launch ${app.label}", Toast.LENGTH_SHORT).show()
                 }
             },
             onPinToDock = { slotIndex, app ->
-                prefs.setDockSlotPackage(slotIndex, app.packageName)
+                prefs.setDockSlotPackage(slotIndex, app.componentKey)
                 reloadPrefsAndData()
             }
         ).show()
@@ -493,6 +501,11 @@ class HomeActivity : Activity(), DashboardActions {
                 if (nextMute) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
                 0
             )
+            if (!nextMute && am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
+                val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                val safeFloor = (maxVol / 4).coerceAtLeast(1)
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, safeFloor, 0)
+            }
             state = state.copy(isMuted = nextMute)
             renderState()
         } catch (_: Exception) {
@@ -613,8 +626,8 @@ class HomeActivity : Activity(), DashboardActions {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
             AppPickerDialog(this, state.themeMode, "SELECT DEFAULT MAPS APP", allowClear = false) { app ->
-                prefs.defaultMapsPackage = app?.packageName
-                if (app != null) AppScanner.launchPackage(this, app.packageName)
+                prefs.defaultMapsPackage = app?.componentKey
+                if (app != null) AppScanner.launchPackage(this, app.componentKey)
             }.show()
         }
     }

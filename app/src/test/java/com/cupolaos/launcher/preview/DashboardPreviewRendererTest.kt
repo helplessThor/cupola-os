@@ -166,13 +166,15 @@ class DashboardPreviewRendererTest {
             )
         )
 
-        // 4. 1280x720 Overspeed alert + Muted active state + Red fuel alert + 3D Sedan
+        // 4. 1280x720 Overspeed alert + Hard Braking flare + Muted active state + Red fuel alert + 3D Sedan
         renderToPng(
             File(outDir, "1280x720_overspeed.png"),
             1280,
             720,
             baseDrivingState(ThemeMode.NIGHT).copy(
                 speedKmh = 118f,
+                isBraking = true,
+                brakingIntensity = 0.9f,
                 overspeedLimitKmh = 100,
                 isOverspeed = true,
                 isMuted = true,
@@ -184,7 +186,7 @@ class DashboardPreviewRendererTest {
             )
         )
 
-        // 5. 1280x720 Weather Hazard Alert + OBD-II Strip + 3D SUV
+        // 5. 1280x720 Weather Hazard Alert + OBD-II Coolant Overheat Callout + 3D SUV
         renderToPng(
             File(outDir, "1280x720_weather_alert.png"),
             1280,
@@ -196,7 +198,7 @@ class DashboardPreviewRendererTest {
                 obdEnabled = true,
                 obdConnected = true,
                 obdVoltageV = 14.1f,
-                obdCoolantTempC = 89,
+                obdCoolantTempC = 106,
                 obdRpm = 2450,
                 obdDtcCount = 0,
                 weather = WeatherSnapshot(

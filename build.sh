@@ -10,7 +10,7 @@ else
     GRADLE="./gradlew"
 fi
 
-VERSION="1.0.0"
+VERSION="1.0.1"
 PUBLIC_APK_NAME="cupola-os-v${VERSION}-universal-release.apk"
 PERSONAL_APK_NAME="cupola-os-v${VERSION}-eon-universal-release.apk"
 PUBLIC_APK="app/build/outputs/apk/public/release/${PUBLIC_APK_NAME}"
@@ -53,6 +53,7 @@ check_apk "PERSONAL (Eon)" "$PERSONAL_APK"
 
 # Stage ONLY the public APK and public checksum into website/public/
 mkdir -p website/public/assets website/public/download
+rm -f website/public/assets/cupola-os-v*.apk
 cp "$PUBLIC_APK" "website/public/assets/${PUBLIC_APK_NAME}"
 PUBLIC_HASH=$(sha256_file "$PUBLIC_APK")
 printf "%s  %s\n" "$PUBLIC_HASH" "$PUBLIC_APK_NAME" > website/public/download/checksums.txt

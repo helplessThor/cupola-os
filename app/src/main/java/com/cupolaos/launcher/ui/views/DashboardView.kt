@@ -143,6 +143,10 @@ class DashboardView(
         applyStateToWidgets(state)
     }
 
+    fun setAnimationsActive(active: Boolean) {
+        carSilhouetteView.setAnimationsActive(active)
+    }
+
     private fun rebuildLayout(portrait: Boolean, eclipse: Boolean) {
         removeAllViews()
         dividers.clear()

@@ -1,4 +1,5 @@
 import java.io.File
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -13,8 +14,8 @@ android {
         applicationId = "com.cupolaos.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     buildFeatures {
@@ -27,6 +28,16 @@ android {
         includeInBundle = false
     }
 
+    val localProps = Properties().apply {
+        val f = rootProject.file("local.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    val personalUpdateUrl = (
+        localProps.getProperty("cupola.personalUpdateUrl")
+            ?: System.getenv("CUPOLA_PERSONAL_UPDATE_URL")
+            ?: ""
+        ).trim().replace("\"", "")
+
     flavorDimensions += "edition"
     productFlavors {
         create("public") {
@@ -34,6 +45,7 @@ android {
             applicationId = "com.cupolaos.launcher"
             resValue("string", "app_name", "Cupola OS")
             buildConfigField("boolean", "IS_PUBLIC_EDITION", "true")
+            buildConfigField("String", "SELF_UPDATE_URL", "\"\"")
             buildConfigField("String", "DEFAULT_CAR_STYLE", "\"HATCH_3D\"")
             buildConfigField("int", "DEFAULT_CAR_COLOR", "0xFF94A3B8")
             buildConfigField("double", "DEFAULT_TANK_LITERS", "50.0")
@@ -43,6 +55,7 @@ android {
             applicationId = "com.cupolaos.launcher.eon"
             resValue("string", "app_name", "Cupola OS Eon")
             buildConfigField("boolean", "IS_PUBLIC_EDITION", "false")
+            buildConfigField("String", "SELF_UPDATE_URL", "\"$personalUpdateUrl\"")
             buildConfigField("String", "DEFAULT_CAR_STYLE", "\"EON_MAGNA\"")
             buildConfigField("int", "DEFAULT_CAR_COLOR", "0xFFC41E2A")
             buildConfigField("double", "DEFAULT_TANK_LITERS", "32.0")

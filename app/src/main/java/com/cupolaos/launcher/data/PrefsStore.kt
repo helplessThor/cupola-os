@@ -132,7 +132,7 @@ class PrefsStore(context: Context) {
         set(value) = prefs.edit().putString(KEY_MAPS_PKG, value).apply()
 
     var bootChimeEnabled: Boolean
-        get() = prefs.getBoolean(KEY_BOOT_CHIME, true)
+        get() = prefs.getBoolean(KEY_BOOT_CHIME, false)
         set(value) = prefs.edit().putBoolean(KEY_BOOT_CHIME, value).apply()
 
     var tripServiceEnabled: Boolean

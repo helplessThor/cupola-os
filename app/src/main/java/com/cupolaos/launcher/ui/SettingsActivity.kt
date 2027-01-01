@@ -14,6 +14,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -174,6 +175,13 @@ class SettingsActivity : Activity() {
             Toast.makeText(this, "Memory trimmed — $report", Toast.LENGTH_SHORT).show()
             rebuildUi()
         }
+        addActionRow(
+            "Audio Routing Recovery (Unmute Media & Mode Normal)",
+            "RESET AUDIO",
+            true
+        ) {
+            resetAudioRouting()
+        }
 
         // 3. Head-Unit Android 11/12 ADB Helper Commands
         addSectionHeader("HEAD-UNIT ANDROID 11/12 ADB COMMANDS")
@@ -267,9 +275,10 @@ class SettingsActivity : Activity() {
         ) {
             promptTankAndCurrency()
         }
-        addActionRow("Default Maps Package: ${prefs.defaultMapsPackage ?: "AUTO"}", "PICK", true) {
+        val mapsDisplay = AppScanner.loadAppLabel(this, prefs.defaultMapsPackage) ?: prefs.defaultMapsPackage ?: "AUTO"
+        addActionRow("Default Maps App: $mapsDisplay", "PICK", true) {
             AppPickerDialog(this, prefs.themeMode, "SELECT DEFAULT MAPS APP") { app ->
-                prefs.defaultMapsPackage = app?.packageName
+                prefs.defaultMapsPackage = app?.componentKey
                 rebuildUi()
             }.show()
         }
@@ -305,13 +314,16 @@ class SettingsActivity : Activity() {
         // 7. Wireless CarPlay / Android Auto Handover
         addSectionHeader("CARPLAY / ANDROID AUTO HANDOVER")
         val projApps = AppScanner.findProjectionApps(this)
+        val projDisplay = AppScanner.loadAppLabel(this, prefs.projectionPackage)
+            ?: prefs.projectionPackage
+            ?: (if (projApps.isNotEmpty()) "${projApps.size} DETECTED" else "NONE")
         addActionRow(
-            "Receiver App: ${prefs.projectionPackage ?: (if (projApps.isNotEmpty()) "${projApps.size} DETECTED" else "NONE")}",
+            "Receiver App: $projDisplay",
             "PICK",
             prefs.projectionPackage != null
         ) {
             AppPickerDialog(this, prefs.themeMode, "SELECT PROJECTION APP") { app ->
-                prefs.projectionPackage = app?.packageName
+                prefs.projectionPackage = app?.componentKey
                 rebuildUi()
             }.show()
         }
@@ -360,24 +372,27 @@ class SettingsActivity : Activity() {
 
         // 9. Updates
         addSectionHeader(if (BuildConfig.IS_PUBLIC_EDITION) "EDITION & UPDATES (F-DROID)" else "UPDATES (MANUAL ONLY)")
-        val versionName = try {
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+        val pkgInfo = try {
+            packageManager.getPackageInfo(packageName, 0)
         } catch (_: Exception) {
-            "1.0.0"
+            null
+        }
+        val versionName = pkgInfo?.versionName ?: "1.0.1"
+        val versionCode = if (pkgInfo == null) {
+            1
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            pkgInfo.longVersionCode.toInt()
+        } else {
+            @Suppress("DEPRECATION")
+            pkgInfo.versionCode
         }
         if (BuildConfig.IS_PUBLIC_EDITION) {
             addActionRow("Cupola OS v$versionName (Open-Source F-Droid Edition)", "F-DROID", true) {
                 Toast.makeText(this, "Updates are managed via F-Droid — zero background polling", Toast.LENGTH_SHORT).show()
             }
         } else {
-            addActionRow("Cupola OS Eon v$versionName (Zero Background Polling)", "CHECK NOW", true) {
-                Toast.makeText(this, "Checking GitHub Releases...", Toast.LENGTH_SHORT).show()
-                ioExecutor.execute {
-                    val res = UpdateChecker.checkLatestRelease(versionName)
-                    mainHandler.post {
-                        Toast.makeText(this, res.message, Toast.LENGTH_LONG).show()
-                    }
-                }
+            addActionRow("Cupola OS Eon v$versionName (Zero Background Polling)", "CHECK & INSTALL", true) {
+                checkAndPromptSelfUpdate(versionCode, versionName)
             }
         }
     }
@@ -558,6 +573,77 @@ class SettingsActivity : Activity() {
             }
         } catch (_: Exception) {
             Toast.makeText(this, "Unable to load selected image", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun checkAndPromptSelfUpdate(currentVersionCode: Int, currentVersionName: String) {
+        val baseUrl = BuildConfig.SELF_UPDATE_URL.trim()
+        Toast.makeText(this, "Checking for updates...", Toast.LENGTH_SHORT).show()
+        ioExecutor.execute {
+            val res = if (baseUrl.isNotEmpty()) {
+                UpdateChecker.checkPersonalUpdate(baseUrl, currentVersionCode, currentVersionName)
+            } else {
+                UpdateChecker.checkLatestRelease(currentVersionName)
+            }
+            mainHandler.post {
+                val meta = res.metadata
+                if (res.success && res.updateAvailable && meta != null && !res.releaseUrl.isNullOrBlank()) {
+                    val kb = if (meta.sizeBytes > 0L) (meta.sizeBytes + 1023L) / 1024L else 0L
+                    val details = buildString {
+                        append("New version: v${meta.versionName} (build ${meta.versionCode})\n")
+                        if (kb > 0L) append("Size: $kb KB\n")
+                        append("SHA-256: ${meta.sha256.take(16)}...\n")
+                        if (meta.notes.isNotBlank()) append("\n${meta.notes}")
+                    }
+                    AlertDialog.Builder(this)
+                        .setTitle("Update Available — v${meta.versionName}")
+                        .setMessage(details)
+                        .setPositiveButton("DOWNLOAD & INSTALL") { _, _ ->
+                            downloadAndInstallUpdate(res.releaseUrl, meta.sha256)
+                        }
+                        .setNegativeButton("LATER", null)
+                        .show()
+                } else {
+                    Toast.makeText(this, res.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun downloadAndInstallUpdate(apkUrl: String, expectedSha256: String) {
+        Toast.makeText(this, "Downloading & verifying SHA-256...", Toast.LENGTH_SHORT).show()
+        ioExecutor.execute {
+            val dl = UpdateChecker.downloadAndVerifyApk(this, apkUrl, expectedSha256)
+            mainHandler.post {
+                dl.onSuccess {
+                    val launched = UpdateChecker.launchApkInstaller(this)
+                    if (!launched) {
+                        Toast.makeText(
+                            this,
+                            "Enable 'Install unknown apps' for Cupola OS, then tap CHECK & INSTALL again",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }.onFailure { err ->
+                    Toast.makeText(this, "Update failed: ${err.message ?: "error"}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun resetAudioRouting() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+            am.mode = AudioManager.MODE_NORMAL
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+            val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            if (cur == 0 && max > 0) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, (max * 3 / 10).coerceAtLeast(1), 0)
+            }
+            Toast.makeText(this, "Audio reset to MODE_NORMAL & media unmuted", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Unable to reset audio routing", Toast.LENGTH_SHORT).show()
         }
     }
 

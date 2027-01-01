@@ -14,6 +14,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Surface
 import android.view.WindowManager
 import com.cupolaos.launcher.data.PrefsStore
@@ -23,6 +24,8 @@ import kotlin.math.abs
 data class TelemetryUpdate(
     val hasGpsFix: Boolean,
     val speedKmh: Float?,
+    val isBraking: Boolean = false,
+    val brakingIntensity: Float = 0f,
     val headingDeg: Float?,
     val altitudeM: Float?,
     val inclinePct: Float?,
@@ -54,6 +57,7 @@ class TelemetryEngine(
     private val kalman = KalmanSpeedFilter()
     private val tripMachine = TripStateMachine()
     private val sdvc = SdvcController()
+    private val brakingDetector = BrakingDetector()
     private val compassSmoother = HeadingSmoother(alpha = 0.2f)
 
     // Pre-allocated sensor arrays (zero allocations in onSensorChanged)
@@ -67,6 +71,7 @@ class TelemetryEngine(
 
     private var active = false
     private var lastFilteredKmh = 0f
+    private var lastGpsFixElapsedMs = 0L
     private var lastEmittedCompassDeg: Float? = null
     private var lastCompassEmitMs = 0L
     private var lastGpsBearingDeg: Float? = null
@@ -92,6 +97,7 @@ class TelemetryEngine(
     fun stop() {
         if (!active) return
         active = false
+        brakingDetector.reset()
         try {
             locationManager?.removeUpdates(this)
         } catch (_: Exception) {
@@ -210,9 +216,19 @@ class TelemetryEngine(
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
     override fun onLocationChanged(location: Location) {
-        val rawKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
+        val nowElapsedMs = SystemClock.elapsedRealtime()
+        val isGps = location.provider == LocationManager.GPS_PROVIDER
+        if (isGps) {
+            lastGpsFixElapsedMs = nowElapsedMs
+        } else if (!location.hasSpeed() && lastGpsFixElapsedMs > 0L && (nowElapsedMs - lastGpsFixElapsedMs) <= 10_000L) {
+            // Never let coarse NETWORK_PROVIDER pings inject fake 0 km/h into speed or braking while GPS is active
+            return
+        }
+
+        val hasDopplerSpeed = location.hasSpeed()
+        val rawKmh = if (hasDopplerSpeed) location.speed * 3.6f else 0f
         val acc = if (location.hasAccuracy()) location.accuracy else 25f
-        val filteredKmh = kalman.update(rawKmh, acc)
+        val filteredKmh = if (isGps || hasDopplerSpeed) kalman.update(rawKmh, acc) else lastFilteredKmh
         lastFilteredKmh = filteredKmh
 
         prefs.lastLat = location.latitude
@@ -232,9 +248,16 @@ class TelemetryEngine(
         val mslAlt = extractStableMslAltitude(location, acc)
         val incline = computeDrivingInclinePct(location.latitude, location.longitude, mslAlt, filteredKmh, acc)
 
+        val sampleTs = if (location.time > 0L) location.time else System.currentTimeMillis()
+        val braking = if (isGps || hasDopplerSpeed) {
+            brakingDetector.update(if (hasDopplerSpeed) rawKmh else filteredKmh, nowElapsedMs)
+        } else {
+            BrakingState(false, 0f)
+        }
+
         val step = tripMachine.onSample(
             TripSample(
-                timestampMs = if (location.time > 0L) location.time else System.currentTimeMillis(),
+                timestampMs = sampleTs,
                 lat = location.latitude,
                 lon = location.longitude,
                 speedKmh = filteredKmh,
@@ -255,13 +278,15 @@ class TelemetryEngine(
         val limit = prefs.overspeedLimitKmh
         val overspeed = limit > 0 && filteredKmh >= limit.toFloat()
         if (overspeed && prefs.overspeedChimeEnabled) {
-            AudioChime.playOverspeedChime()
+            AudioChime.playOverspeedChime(appContext)
         }
 
         onTelemetry(
             TelemetryUpdate(
                 hasGpsFix = true,
                 speedKmh = filteredKmh,
+                isBraking = braking.isBraking,
+                brakingIntensity = braking.intensity,
                 headingDeg = heading,
                 altitudeM = mslAlt?.toFloat(),
                 inclinePct = incline,
@@ -355,6 +380,7 @@ class TelemetryEngine(
     private fun applySdvc(speedKmh: Float) {
         val am = audioManager ?: return
         try {
+            if (am.mode != AudioManager.MODE_NORMAL) return
             val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC)
             val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
             val target = sdvc.computeTargetVolume(speedKmh, cur, max)

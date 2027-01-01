@@ -46,12 +46,31 @@ export default {
       return env.ASSETS.fetch(request);
     }
 
-    // 3. Unlisted hidden personal APK download endpoint (constant-time secret verification)
+    // 3. Unlisted hidden personal APK download & self-update metadata endpoints (constant-time secret verification)
     if (pathname.startsWith("/dl/personal/")) {
-      const providedKey = pathname.slice("/dl/personal/".length);
+      const rest = pathname.slice("/dl/personal/".length);
+      const isMeta = rest.endsWith("/meta");
+      const providedKey = isMeta ? rest.slice(0, -"/meta".length) : rest;
       const expectedKey = env.PERSONAL_DOWNLOAD_KEY?.trim();
-      if (!providedKey || !expectedKey || !timingSafeEqualString(providedKey, expectedKey)) {
+      if (!providedKey || providedKey.includes("/") || !expectedKey || !timingSafeEqualString(providedKey, expectedKey)) {
         return new Response("Not Found", { status: 404 });
+      }
+
+      if (isMeta) {
+        const metaJson = await env.CUPOLA_RELEASES.get("personal-meta", "text");
+        if (!metaJson) {
+          console.error(JSON.stringify({ event: "personal_meta_missing" }));
+          return new Response("Not Found", { status: 404 });
+        }
+        return new Response(request.method === "HEAD" ? null : metaJson, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "X-Robots-Tag": "noindex, nofollow, noarchive",
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
       }
 
       const stream = await env.CUPOLA_RELEASES.get("personal-apk", "stream");
